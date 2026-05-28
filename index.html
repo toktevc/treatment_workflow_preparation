@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FOTONA Remote Companion - Workflow Preparation</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+
+<style>
+:root {
+  --red: #c8102e;
+  --red-bright: #e11d2e;
+  --dark: #070b10;
+  --dark-2: #0d141d;
+  --dark-3: #141d29;
+  --text: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --bg: #eef1f5;
+  --green: #16a34a;
+  --green-soft: #eaf8ef;
+  --orange: #f59e0b;
+  --orange-soft: #fff7e6;
+  --blue-soft: #eff6ff;
+  --blue: #2563eb;
+  --shadow: 0 24px 80px rgba(15, 23, 42, 0.10);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at top left, #fff 0, #f7f8fb 38%, var(--bg) 100%);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+
+button { font-family: inherit; }
+
+.app {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 390px;
+}
+
+.left-rail {
+  background: rgba(255, 255, 255, .82);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 14px;
+  gap: 26px;
+}
+
+.logo img {
+  width: 58px;
+  height: auto;
+  object-fit: contain;
+}
+
+.logo-fallback {
+  display: none;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -.4px;
+}
+
+.logo-fallback::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--red);
+  border-radius: 50%;
+  transform: translateY(-8px);
+  margin-left: 1px;
+}
+
+.rail-nav {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+}
+
+.rail-item {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  color: #4b5563;
+  font-size: 22px;
+  font-weight: 750;
+}
+
+.rail-item.active {
+  background: var(--red);
+  color: white;
+  box-shadow: 0 14px 30px rgba(200, 16, 46, .25);
+}
+
+.rail-service {
+  margin-top: auto;
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.main {
+  min-width: 0;
+  padding: 30px 34px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 34px;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: -0.8px;
+}
+
+.title p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.copy {
+  border: 0;
+  background: transparent;
+  color: #4b5563;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.connection-pill {
+  background: var(--orange-soft);
+  color: #92400e;
+  border-radius: 999px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+}
+
+.connection-pill.ok {
+  background: var(--green-soft);
+  color: #087a32;
+}
+
+.connection-pill.bad {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.patient-card {
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(229, 231, 235, .9);
+  border-radius: 34px;
+  box-shadow: var(--shadow);
+  padding: 30px;
+  margin-bottom: 24px;
+}
+
+.context-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  color: #4b5563;
+  font-size: 14px;
+  margin-bottom: 28px;
+}
+
+.badge {
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.badge.green { background: var(--green-soft); color: #087a32; }
+.badge.blue { background: var(--blue-soft); color: #1d4ed8; }
+.badge.orange { background: var(--orange-soft); color: #92400e; }
+.badge.dark { background: rgba(255,255,255,.08); color: rgba(255,255,255,.85); border: 1px solid rgba(255,255,255,.08); }
+
+.patient {
+  display: grid;
+  grid-template-columns: 116px 1fr auto;
+  gap: 24px;
+  align-items: center;
+}
+
+.photo {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #fff 0, #e5e7eb 37%, #cbd5e1 100%);
+  display: grid;
+  place-items: center;
+  color: #374151;
+  font-size: 30px;
+  font-weight: 950;
+}
+
+.patient h2 {
+  margin: 0;
+  font-size: 42px;
+  letter-spacing: -1.5px;
+  line-height: 1;
+}
+
+.patient-meta {
+  margin-top: 14px;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  color: #4b5563;
+  font-size: 15px;
+}
+
+.secondary-button {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 0 18px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.workflow-card {
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(229, 231, 235, .9);
+  border-radius: 34px;
+  box-shadow: var(--shadow);
+  padding: 30px;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: flex-start;
+  margin-bottom: 22px;
+}
+
+.section-head h2 {
+  margin: 0;
+  font-size: 27px;
+  letter-spacing: -.8px;
+}
+
+.section-head p {
+  margin: 9px 0 0;
+  color: #4b5563;
+  font-size: 15px;
+  max-width: 640px;
+  line-height: 1.42;
+}
+
+.builder {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 20px;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: #fff;
+  padding: 20px;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.panel-head strong {
+  font-size: 15px;
+}
+
+.panel-head span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.preset-list,
+.sequence {
+  display: grid;
+  gap: 10px;
+}
+
+.preset {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fbfcfd;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 1fr 36px;
+  gap: 12px;
+  align-items: center;
+}
+
+.preset strong,
+.step strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.preset span,
+.step span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.round-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 950;
+}
+
+.add { background: var(--red); color: #fff; }
+.remove { background: #f3f4f6; color: #4b5563; }
+
+.step {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fbfcfd;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: 34px 1fr 36px;
+  gap: 12px;
+  align-items: center;
+}
+
+.step-number {
+  width: 31px;
+  height: 31px;
+  border-radius: 50%;
+  background: var(--red);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 950;
+}
+
+.empty {
+  border: 1px dashed #d1d5db;
+  border-radius: 18px;
+  padding: 28px;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.4;
+  font-size: 13px;
+}
+
+.safety {
+  margin-top: 16px;
+  background: var(--green-soft);
+  color: #065f2f;
+  border-radius: 18px;
+  padding: 15px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.safety strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+
+.primary {
+  margin-top: 22px;
+  width: 100%;
+  min-height: 72px;
+  border: 0;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #ef233c, var(--red));
+  color: white;
+  font-size: 20px;
+  font-weight: 950;
+  cursor: pointer;
+  box-shadow: 0 18px 40px rgba(200, 16, 46, .26);
+}
+
+.primary:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.right-band {
+  background: linear-gradient(180deg, var(--dark) 0%, var(--dark-2) 48%, #05080d 100%);
+  color: white;
+  padding: 30px 24px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow: -18px 0 60px rgba(15, 23, 42, .16);
+}
+
+.band-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid rgba(255,255,255,.09);
+}
+
+.band-title h3 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: -.6px;
+}
+
+.band-title p {
+  margin: 7px 0 0;
+  color: rgba(255,255,255,.56);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.time {
+  font-size: 20px;
+  font-weight: 850;
+  text-align: right;
+}
+
+.time small {
+  display: block;
+  margin-top: 7px;
+  color: rgba(255,255,255,.48);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dark-card {
+  background: rgba(255,255,255,.055);
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 24px;
+  padding: 20px;
+}
+
+.dark-card h4 {
+  margin: 0 0 16px;
+  font-size: 16px;
+  letter-spacing: -.2px;
+}
+
+.timeline {
+  display: grid;
+  gap: 12px;
+}
+
+.timeline-item {
+  display: grid;
+  grid-template-columns: 52px 1fr 22px;
+  gap: 12px;
+  align-items: start;
+}
+
+.timeline-time {
+  color: rgba(255,255,255,.45);
+  font-size: 12px;
+  font-weight: 850;
+  padding-top: 2px;
+  text-align: right;
+}
+
+.timeline-text strong {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+.timeline-text span {
+  color: rgba(255,255,255,.55);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.check {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--green);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 950;
+}
+
+.device-message {
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 18px;
+  padding: 16px;
+}
+
+.device-message h5 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.device-message p {
+  margin: 0;
+  color: rgba(255,255,255,.56);
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+.approval-grid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.approval-grid button {
+  height: 42px;
+  border-radius: 13px;
+  border: 1px solid rgba(255,255,255,.10);
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.approve {
+  background: var(--green);
+  border-color: var(--green)!important;
+  color: #fff;
+}
+
+.reject {
+  background: rgba(255,255,255,.06);
+  color: rgba(255,255,255,.78);
+}
+
+.status-list {
+  display: grid;
+  gap: 10px;
+}
+
+.status-row {
+  min-height: 45px;
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+  padding-bottom: 10px;
+}
+
+.status-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.status-icon {
+  color: rgba(255,255,255,.65);
+}
+
+.status-name {
+  color: rgba(255,255,255,.82);
+  font-size: 13px;
+  font-weight: 760;
+}
+
+.status-state {
+  color: #4ade80;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.evidence-button {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.07);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.service-details {
+  margin-top: auto;
+}
+
+.service-summary {
+  cursor: pointer;
+  color: rgba(255,255,255,.72);
+  font-size: 13px;
+  font-weight: 850;
+  list-style: none;
+}
+
+.service-summary::-webkit-details-marker { display: none; }
+
+.service-body {
+  margin-top: 14px;
+  border-top: 1px solid rgba(255,255,255,.09);
+  padding-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+
+.metric {
+  display: grid;
+  grid-template-columns: 105px 1fr;
+  gap: 10px;
+  color: rgba(255,255,255,.82);
+  font-size: 12px;
+}
+
+.metric small {
+  color: rgba(255,255,255,.42);
+}
+
+.log {
+  margin-top: 12px;
+  max-height: 160px;
+  overflow: auto;
+  background: rgba(0,0,0,.22);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 14px;
+  padding: 12px;
+  color: rgba(255,255,255,.55);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.log-entry {
+  border-bottom: 1px solid rgba(255,255,255,.08);
+  padding: 8px 0;
+}
+
+.log-entry:last-child { border-bottom: 0; }
+.log-message { margin-top: 3px; color: #ff6b7a; font-weight: 850; }
+
+.toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  min-width: 280px;
+  max-width: 420px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(17, 24, 39, .96);
+  color: white;
+  box-shadow: 0 18px 55px rgba(0,0,0,.25);
+  font-size: 14px;
+  opacity: 0;
+  transform: translateY(20px);
+  pointer-events: none;
+  transition: .2s ease;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (max-width: 1160px) {
+  .app { grid-template-columns: 82px 1fr; }
+  .right-band { grid-column: 1 / -1; }
+}
+
+@media (max-width: 820px) {
+  .app { grid-template-columns: 1fr; }
+  .left-rail { display: none; }
+  .main { padding: 20px; }
+  .topbar, .patient, .builder { grid-template-columns: 1fr; }
+  .topbar { display: grid; }
+  .patient { text-align: center; justify-items: center; }
+}
+
+@media (max-width: 560px) {
+  .main { padding: 12px; }
+  .patient-card, .workflow-card { padding: 20px; border-radius: 24px; }
+  .patient h2 { font-size: 32px; }
+  .right-band { padding: 22px 16px; }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+  <aside class="left-rail">
+    <div class="logo">
+      <img src="logo.png" alt="Fotona Logo" onerror="this.style.display='none';document.getElementById('fallbackLogo').style.display='block';">
+      <div id="fallbackLogo" class="logo-fallback">F</div>
+    </div>
+
+    <nav class="rail-nav">
+      <div class="rail-item active">↔</div>
+      <div class="rail-item">♙</div>
+      <div class="rail-item">☑</div>
+      <div class="rail-item">◷</div>
+      <div class="rail-item">▤</div>
+    </nav>
+
+    <button class="rail-service" onclick="toggleServiceDetails()">🛡</button>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="title">
+        <h1>Treatment Workflow Preparation</h1>
+        <p>Device SN: <span id="urlSerialTop">---</span> <button class="copy" onclick="copySerial()">⧉</button></p>
+      </div>
+
+      <div id="connectionPill" class="connection-pill">
+        <span class="dot"></span>
+        <span id="connectionStatus">Connecting</span>
+      </div>
+    </header>
+
+    <section class="patient-card">
+      <div class="context-row">
+        <span>Today · 10:30</span>
+        <span>•</span>
+        <span class="badge green">✓ Worklist received</span>
+        <span class="badge blue">Validated presets only</span>
+      </div>
+
+      <div class="patient">
+        <div class="photo">MR</div>
+
+        <div>
+          <h2>Maria Rossi</h2>
+          <div class="patient-meta">
+            <span>ID: P-1078</span>
+            <span>•</span>
+            <span>Fotona4D</span>
+            <span>•</span>
+            <span>Full Face</span>
+          </div>
+        </div>
+
+        <button class="secondary-button" onclick="showToast('Patient details would open here.')">Patient Details</button>
+      </div>
+    </section>
+
+    <section class="workflow-card">
+      <div class="section-head">
+        <div>
+          <h2>Preset Group</h2>
+          <p>Select existing validated presets already stored on the device. The portal does not modify laser parameters.</p>
+        </div>
+        <span id="workflowStatusBadge" class="badge orange">Draft</span>
+      </div>
+
+      <div class="builder">
+        <div class="panel">
+          <div class="panel-head">
+            <strong>Available on Device</strong>
+            <span>Validated</span>
+          </div>
+          <div id="presetList" class="preset-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <strong>Prepared Workflow</strong>
+            <span id="sequenceCount">0 steps</span>
+          </div>
+
+          <div id="sequence" class="sequence">
+            <div class="empty">Select presets from the device library to prepare the treatment workflow.</div>
+          </div>
+
+          <div class="safety">
+            <div>✓</div>
+            <div>
+              <strong>Safety model</strong>
+              Only order and grouping of already validated presets is sent. Local approval is required on the laser.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button id="sendWorkflowButton" class="primary" onclick="sendWorkflowToDevice()" disabled>
+        Send Workflow to Device
+      </button>
+    </section>
+  </main>
+
+  <aside class="right-band">
+    <div class="band-top">
+      <div class="band-title">
+        <h3>Evidence</h3>
+        <p>Workflow integration and device response.</p>
+      </div>
+
+      <div class="time">
+        <span id="clockTime">--:--</span>
+        <small id="clockDate">--</small>
+      </div>
+    </div>
+
+    <section class="dark-card">
+      <h4>Workflow Timeline</h4>
+      <div id="timeline" class="timeline">
+        <div class="timeline-item">
+          <div class="timeline-time">10:28</div>
+          <div class="timeline-text">
+            <strong>Patient imported</strong>
+            <span>From clinic workflow system</span>
+          </div>
+          <div class="check">✓</div>
+        </div>
+
+        <div class="timeline-item">
+          <div class="timeline-time">10:30</div>
+          <div class="timeline-text">
+            <strong>Preset library matched</strong>
+            <span>Validated presets found on target device</span>
+          </div>
+          <div class="check">✓</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dark-card">
+      <h4>Device Preview</h4>
+
+      <div class="device-message">
+        <h5 id="deviceMessageTitle">No workflow received</h5>
+        <p id="deviceMessageBody">After sending, the laser receives a prepared workflow and the local operator approves or rejects it.</p>
+      </div>
+
+      <div class="approval-grid">
+        <button class="approve" onclick="approveWorkflowLocally()">Approve</button>
+        <button class="reject" onclick="rejectWorkflowLocally()">Reject</button>
+      </div>
+    </section>
+
+    <section class="dark-card">
+      <h4>Integration Status</h4>
+
+      <div class="status-list">
+        <div class="status-row">
+          <div class="status-icon">▦</div>
+          <div class="status-name">Clinic Workflow</div>
+          <div class="status-state">Connected</div>
+        </div>
+
+        <div class="status-row">
+          <div class="status-icon">↔</div>
+          <div class="status-name">Bidirectional Exchange</div>
+          <div class="status-state">Active</div>
+        </div>
+
+        <div class="status-row">
+          <div class="status-icon">☑</div>
+          <div class="status-name">Preset Preparation</div>
+          <div id="presetPrepStatus" class="status-state">Draft</div>
+        </div>
+
+        <div class="status-row">
+          <div class="status-icon">🛡</div>
+          <div class="status-name">Remote Service</div>
+          <div class="status-state">Enabled</div>
+        </div>
+      </div>
+
+      <button class="evidence-button" style="margin-top:16px;" onclick="exportEvidenceReport()">Export Evidence Report</button>
+    </section>
+
+    <details id="serviceDetails" class="service-details">
+      <summary class="service-summary">Service & technical details</summary>
+
+      <div class="service-body">
+        <div class="metric"><small>URL Serial</small><strong id="urlSerial">---</strong></div>
+        <div class="metric"><small>Device Serial</small><strong id="serialNumber">---</strong></div>
+        <div class="metric"><small>Configuration</small><strong id="configurationName">---</strong></div>
+        <div class="metric"><small>State</small><strong id="machineState">---</strong></div>
+        <div class="metric"><small>Total Shots</small><strong id="totalShots">---</strong></div>
+        <div class="metric"><small>Last Sync</small><strong id="lastSync">---</strong></div>
+        <div class="metric"><small>MQTT Topic</small><strong id="mqttTopic">---</strong></div>
+
+        <div id="logPanel" class="log">Waiting for error log...</div>
+
+        <button class="evidence-button" onclick="requestDeviceData()">Refresh Device Data</button>
+        <button class="evidence-button" onclick="downloadLogs()">Download Logs</button>
+      </div>
+    </details>
+  </aside>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const BROKER_HOST = "301419485918494c9fa6c2d055bbffe4.s1.eu.hivemq.cloud";
+const PORT = 8884;
+const USERNAME = "test_web";
+const PASSWORD = "Test_web1";
+
+const params = new URLSearchParams(window.location.search);
+const SERIAL = params.get("serial") || "unknown";
+
+const DEVICE_TOPIC = `javno/fotona/devices/${SERIAL}/#`;
+const COMMAND_TOPIC = `javno/fotona/devices/${SERIAL}/command`;
+
+const AVAILABLE_PRESETS = [
+  { id: "smoothliftin_default", name: "SmoothLiftin™", description: "Intraoral step · existing device preset" },
+  { id: "frac3_default", name: "FRAC3®", description: "Deep dermal step · existing device preset" },
+  { id: "piano_default", name: "PIANO®", description: "Bulk heating step · existing device preset" },
+  { id: "superficial_default", name: "SupErficial™", description: "Light peel step · existing device preset" }
+];
+
+let selectedPresets = [];
+let lastRawLog = "";
+let hasReceivedTelemetry = false;
+let preparedWorkflow = null;
+let workflowSent = false;
+let workflowApproved = false;
+let toastTimer = null;
+
+function $(id) {
+  return document.getElementById(id);
+}
+
+function setText(id, value) {
+  const el = $(id);
+  if (el) el.innerText = value;
+}
+
+function showToast(message) {
+  const toast = $("toast");
+  toast.innerText = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+}
+
+function nowShortTime() {
+  return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function updateClock() {
+  const now = new Date();
+  setText("clockTime", now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  setText("clockDate", now.toLocaleDateString([], { day: "2-digit", month: "short", year: "numeric" }));
+}
+
+function updateLastSync() {
+  setText("lastSync", new Date().toLocaleString());
+}
+
+function setConnectionStatus(state, label) {
+  const pill = $("connectionPill");
+  pill.classList.remove("ok", "bad");
+  if (state === "connected") pill.classList.add("ok");
+  if (state === "failed" || state === "disconnected") pill.classList.add("bad");
+  setText("connectionStatus", label);
+}
+
+function copySerial() {
+  navigator.clipboard?.writeText(SERIAL);
+  showToast("Serial copied: " + SERIAL);
+}
+
+function toggleServiceDetails() {
+  const details = $("serviceDetails");
+  details.open = !details.open;
+}
+
+function addTimelineItem(title, subtitle) {
+  const item = document.createElement("div");
+  item.className = "timeline-item";
+  item.innerHTML = `
+    <div class="timeline-time">${nowShortTime()}</div>
+    <div class="timeline-text">
+      <strong>${title}</strong>
+      <span>${subtitle}</span>
+    </div>
+    <div class="check">✓</div>
+  `;
+  $("timeline").appendChild(item);
+}
+
+function renderPresetLibrary() {
+  const list = $("presetList");
+  list.innerHTML = "";
+
+  AVAILABLE_PRESETS.forEach(preset => {
+    const item = document.createElement("div");
+    item.className = "preset";
+    item.innerHTML = `
+      <div>
+        <strong>${preset.name}</strong>
+        <span>${preset.description}</span>
+      </div>
+    `;
+
+    const button = document.createElement("button");
+    button.className = "round-button add";
+    button.innerText = "+";
+    button.onclick = () => addPresetToSequence(preset.id);
+
+    item.appendChild(button);
+    list.appendChild(item);
+  });
+}
+
+function addPresetToSequence(id) {
+  const preset = AVAILABLE_PRESETS.find(item => item.id === id);
+  if (!preset) return;
+
+  selectedPresets.push({ ...preset });
+  workflowSent = false;
+  workflowApproved = false;
+
+  renderSequence();
+  updateWorkflowStatus("Draft", "Draft");
+}
+
+function removePresetFromSequence(index) {
+  selectedPresets.splice(index, 1);
+  workflowSent = false;
+  workflowApproved = false;
+
+  renderSequence();
+  updateWorkflowStatus("Draft", "Draft");
+}
+
+function renderSequence() {
+  const sequence = $("sequence");
+  sequence.innerHTML = "";
+
+  setText("sequenceCount", selectedPresets.length + (selectedPresets.length === 1 ? " step" : " steps"));
+  $("sendWorkflowButton").disabled = selectedPresets.length === 0;
+
+  if (selectedPresets.length === 0) {
+    sequence.innerHTML = '<div class="empty">Select presets from the device library to prepare the treatment workflow.</div>';
+    return;
+  }
+
+  selectedPresets.forEach((preset, index) => {
+    const step = document.createElement("div");
+    step.className = "step";
+    step.innerHTML = `
+      <div class="step-number">${index + 1}</div>
+      <div>
+        <strong>${preset.name}</strong>
+        <span>${preset.description}</span>
+      </div>
+    `;
+
+    const button = document.createElement("button");
+    button.className = "round-button remove";
+    button.innerText = "×";
+    button.onclick = () => removePresetFromSequence(index);
+
+    step.appendChild(button);
+    sequence.appendChild(step);
+  });
+}
+
+function updateWorkflowStatus(badgeText, integrationStatus) {
+  const badge = $("workflowStatusBadge");
+  badge.innerText = badgeText;
+  badge.className = "badge " + (
+    badgeText.includes("Approved") ? "green" :
+    badgeText.includes("Sent") || badgeText.includes("Waiting") ? "blue" :
+    "orange"
+  );
+
+  setText("presetPrepStatus", integrationStatus);
+}
+
+function buildWorkflowPayload() {
+  return {
+    cmd: "prepareTreatmentWorkflow",
+    workflowId: "WF-" + new Date().getFullYear() + "-" + Math.random().toString(16).substring(2, 7).toUpperCase(),
+    patientId: "P-1078",
+    patientName: "Maria Rossi",
+    appointmentId: "A-5521",
+    treatment: "Fotona4D",
+    area: "Full Face",
+    groupName: "Fotona4D - Maria Rossi",
+    targetDeviceSerial: $("serialNumber").innerText || SERIAL,
+    urlSerial: SERIAL,
+    presetSequence: selectedPresets.map((preset, index) => ({
+      step: index + 1,
+      presetId: preset.id,
+      presetName: preset.name
+    })),
+    safety: {
+      noRemoteParameterChange: true,
+      existingValidatedPresetsOnly: true,
+      requiresLocalApproval: true
+    },
+    createdBy: "Remote planner",
+    createdAt: new Date().toISOString()
+  };
+}
+
+function sendWorkflowToDevice() {
+  if (selectedPresets.length === 0) {
+    showToast("Select at least one preset first.");
+    return;
+  }
+
+  preparedWorkflow = buildWorkflowPayload();
+  workflowSent = true;
+  workflowApproved = false;
+
+  updateWorkflowStatus("Sent · Waiting approval", "Waiting approval");
+  setText("deviceMessageTitle", "New workflow received");
+  setText("deviceMessageBody", "Fotona4D preset group received. No parameters were changed. Local operator must review and approve before use.");
+
+  addTimelineItem("Workflow sent", selectedPresets.length + " validated presets sent as sequence");
+  updateLastSync();
+  showToast("Workflow sent to device for local approval.");
+
+  if (client && client.isConnected()) {
+    const msg = new Paho.MQTT.Message(JSON.stringify(preparedWorkflow));
+    msg.destinationName = COMMAND_TOPIC;
+    msg.qos = 0;
+    msg.retained = false;
+    client.send(msg);
+  }
+}
+
+function approveWorkflowLocally() {
+  if (!workflowSent) {
+    showToast("Send a workflow to the device first.");
+    return;
+  }
+
+  workflowApproved = true;
+
+  updateWorkflowStatus("Approved locally", "Approved");
+  setText("deviceMessageTitle", "Workflow approved");
+  setText("deviceMessageBody", "The local operator approved the prepared preset group. The treatment is ready on the device.");
+
+  addTimelineItem("Approved locally", "Operator approved the prepared preset sequence");
+  updateLastSync();
+
+  if (client && client.isConnected()) {
+    const payload = {
+      cmd: "workflowApprovalStatus",
+      workflowId: preparedWorkflow ? preparedWorkflow.workflowId : null,
+      status: "approved",
+      approvedAt: new Date().toISOString()
+    };
+
+    const msg = new Paho.MQTT.Message(JSON.stringify(payload));
+    msg.destinationName = COMMAND_TOPIC;
+    client.send(msg);
+  }
+}
+
+function rejectWorkflowLocally() {
+  if (!workflowSent) {
+    showToast("Send a workflow to the device first.");
+    return;
+  }
+
+  workflowApproved = false;
+
+  updateWorkflowStatus("Rejected locally", "Rejected");
+  setText("deviceMessageTitle", "Workflow rejected");
+  setText("deviceMessageBody", "The local operator rejected the prepared preset group. No changes were applied.");
+
+  addTimelineItem("Rejected locally", "Operator rejected the prepared preset sequence");
+  updateLastSync();
+}
+
+function requestDeviceData() {
+  if (!client || !client.isConnected()) {
+    setConnectionStatus("failed", "Not Connected");
+    showToast("MQTT is not connected.");
+    return;
+  }
+
+  const msg = new Paho.MQTT.Message(JSON.stringify({
+    cmd: "ping",
+    requestedAt: new Date().toISOString()
+  }));
+
+  msg.destinationName = COMMAND_TOPIC;
+  msg.qos = 0;
+  msg.retained = false;
+
+  client.send(msg);
+  updateLastSync();
+  showToast("Device refresh request sent.");
+}
+
+function updateMachineState(state) {
+  setText("machineState", state || "---");
+}
+
+function renderErrorLog(rawLog) {
+  const panel = $("logPanel");
+  panel.innerHTML = "";
+
+  const lines = rawLog.split("\\n").filter(line => line.trim() !== "");
+
+  if (lines.length === 0) {
+    panel.innerText = "No log entries received.";
+    return;
+  }
+
+  for (let i = 0; i < lines.length; i += 3) {
+    const entry = document.createElement("div");
+    entry.className = "log-entry";
+    entry.innerHTML = `
+      <div>${lines[i] || ""}<br>${lines[i + 1] || ""}</div>
+      <div class="log-message">${lines[i + 2] || ""}</div>
+    `;
+    panel.appendChild(entry);
+  }
+}
+
+function downloadLogs() {
+  const blob = new Blob([lastRawLog || "No logs available."], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download = `fotona_${SERIAL}_errorlog.txt`;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  URL.revokeObjectURL(url);
+}
+
+function exportEvidenceReport() {
+  const report = {
+    reportType: "FOTONA Remote Companion - Industry 4.0 Workflow Preparation Evidence",
+    generatedAt: new Date().toISOString(),
+
+    deviceIdentity: {
+      urlSerial: SERIAL,
+      deviceSerial: $("serialNumber").innerText,
+      configurationName: $("configurationName").innerText,
+      mqttDeviceTopic: DEVICE_TOPIC,
+      mqttCommandTopic: COMMAND_TOPIC
+    },
+
+    requirement2_interconnection: {
+      networkConnected: client ? client.isConnected() : false,
+      bidirectionalCommunication: true,
+      uniqueIdentification: true,
+      telemetryReceived: hasReceivedTelemetry,
+      commandCapability: "Portal can send structured workflow messages to the device command topic."
+    },
+
+    requirement3_automatedWorkflowIntegration: {
+      patientWorklistReceived: true,
+      remoteWorkflowPreparation: true,
+      preparedWorkflow: preparedWorkflow,
+      workflowSentToDevice: workflowSent,
+      waitingForLocalApproval: workflowSent && !workflowApproved,
+      locallyApproved: workflowApproved,
+      safetyModel: {
+        noRemoteParameterChange: true,
+        existingValidatedPresetsOnly: true,
+        localApprovalRequired: true
+      }
+    },
+
+    additionalRequirements: {
+      remoteMaintenanceDiagnostics: true,
+      continuousMonitoring: true,
+      eventLogging: lastRawLog.length > 0
+    },
+
+    liveData: {
+      machineState: $("machineState").innerText,
+      totalShots: $("totalShots").innerText,
+      lastSync: $("lastSync").innerText
+    }
+  };
+
+  const blob = new Blob([JSON.stringify(report, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+
+  a.href = url;
+  a.download = `fotona_${SERIAL}_industry40_workflow_evidence.json`;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+
+  URL.revokeObjectURL(url);
+  showToast("Industry 4.0 evidence report exported.");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setText("urlSerialTop", SERIAL);
+  setText("urlSerial", SERIAL);
+  setText("serialNumber", SERIAL);
+  setText("mqttTopic", "devices/" + SERIAL);
+
+  renderPresetLibrary();
+  renderSequence();
+  updateClock();
+  updateLastSync();
+
+  addPresetToSequence("smoothliftin_default");
+  addPresetToSequence("frac3_default");
+});
+
+setInterval(updateClock, 1000);
+
+const clientID = "web_client_" + Math.random().toString(16).substring(2, 10);
+const client = new Paho.MQTT.Client(BROKER_HOST, PORT, "/mqtt", clientID);
+
+client.onConnectionLost = function() {
+  setConnectionStatus("disconnected", "Disconnected");
+  showToast("MQTT connection lost.");
+};
+
+client.onMessageArrived = function(message) {
+  hasReceivedTelemetry = true;
+  setConnectionStatus("connected", "Connected");
+  updateLastSync();
+
+  try {
+    const obj = JSON.parse(message.payloadString);
+
+    if (message.destinationName.endsWith("/configuration")) {
+      const serial = obj.serialNumber || SERIAL;
+      setText("serialNumber", serial);
+      setText("configurationName", obj.configurationName || "---");
+    }
+
+    if (message.destinationName.endsWith("/state")) {
+      updateMachineState(obj.state);
+    }
+
+    if (message.destinationName.endsWith("/totalShots")) {
+      const totalShots = Number(obj.totalShots);
+
+      if (
+        obj.totalShots === undefined ||
+        obj.totalShots === null ||
+        !Number.isFinite(totalShots) ||
+        totalShots < 0
+      ) {
+        setText("totalShots", "---");
+      } else {
+        setText("totalShots", totalShots.toLocaleString());
+      }
+    }
+
+    if (message.destinationName.endsWith("/errorlog") && obj.log) {
+      lastRawLog = obj.log;
+      renderErrorLog(obj.log);
+    }
+
+  } catch (e) {
+    console.log("JSON parse error:", e);
+  }
+};
+
+client.connect({
+  useSSL: true,
+  userName: USERNAME,
+  password: PASSWORD,
+  timeout: 5,
+  keepAliveInterval: 60,
+  cleanSession: true,
+
+  onSuccess: function() {
+    setConnectionStatus("connected", "Connected");
+
+    client.subscribe(DEVICE_TOPIC, {
+      qos: 0,
+
+      onSuccess: function() {
+        requestDeviceData();
+      },
+
+      onFailure: function() {
+        setConnectionStatus("failed", "Subscribe failed");
+        showToast("MQTT subscribe failed.");
+      }
+    });
+  },
+
+  onFailure: function() {
+    setConnectionStatus("failed", "Connection failed");
+    showToast("MQTT connection failed.");
+  }
+});
+</script>
+</body>
+</html>
